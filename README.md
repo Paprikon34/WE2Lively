@@ -1,35 +1,40 @@
 # WE2Lively
 
-Convert **Wallpaper Engine** packages (`.zip` archives or extracted folders containing `project.json`) into native **Lively Wallpaper** packages (`.zip` or direct Lively Library install).
+Convert **Wallpaper Engine** packages (`.zip` archives, extracted folders, or `project.json`) into native **Lively Wallpaper** packages (`.zip` or direct Lively Library installs).
 
-Includes both a **Windows WPF Desktop App** (`WE2Lively.exe`) with drag-and-drop and a **CLI tool** (`WE2Lively.Cli.exe`).
+Includes both a **Windows Desktop App** (`WE2Lively.exe`) with drag-and-drop and a **CLI tool** (`WE2Lively.Cli.exe`).
 
-## Features
+> **New to WE2Lively?** Follow the **[Step-by-Step User Guide](docs/USER_GUIDE.md)** for full instructions, audio setup tips, and troubleshooting.
 
-- **Video Wallpapers (`type: "video"`):** Lossless conversion to Lively Video (`Type: 7`) with preserved preview/thumbnail metadata.
-- **Web Wallpapers (`type: "web"`):** Automatic injection of a lightweight compatibility shim (`we-lively-shim.js`) bridging Wallpaper Engine's `wallpaperPropertyListener`, `wallpaperRegisterAudioListener`, and pause events to Lively's `livelyPropertyListener`, `livelyAudioListener`, and `livelyWallpaperPlaybackChanged`, plus `LivelyProperties.json` generation.
-- **Scene Wallpapers (`type: "scene"` / `scene.pkg`):** Best-effort data-driven WebGL2 + Canvas2D converter:
-  - Unpacks `PKGVxxxx` (`scene.pkg`) archives directly with zero external tools.
-  - Decodes `.tex` textures (`TEXV0001..0005` / `TEXB0001..0004`): embedded PNG/JPEG/GIF, raw `RGBA8888`, `RG88`, `R8`, LZ4-compressed blocks, `DXT1` (`BC1`), `DXT3` (`BC2`), `DXT5` (`BC3`), and embedded MP4 video textures.
-  - Extracts embedded `.otf`/`.ttf` fonts, audio tracks, image layers, parent-child transforms, and standard effects (`foliagesway`, `pulse`/`pulse_`, `iris`, `shake`, `bloom`, circular audio `video` + `spin` + `opacity` rings, `Simple_Audio_Bars`), basic particles (`flare`, `notes`, `strings`/`rope`, `stars`), and Clock/Day/Date scripts.
-  - Maps `project.json` user properties (`bool`, `slider`, `color`, `combo`, `textinput`) to `LivelyProperties.json`.
-- **Optional Soundtrack / Showcase Audio Attachment:** Attach an `.mp3`/`.ogg`/`.wav` file—or extract audio directly from a showcase `.webm`/`.mp4` video using `ffmpeg` (on `PATH`) or Lively Wallpaper's bundled `mpv.exe`—wired into a Web Audio `AnalyserNode` + `GainNode` with default `35%` volume and Lively mute/volume controls.
-- **Direct Lively Install/Update:** Optionally install or update an existing wallpaper directly in `%LOCALAPPDATA%\Lively Wallpaper\Library`.
+---
 
-## Honest Scene Compatibility Notes
+## Supported Formats
 
-Wallpaper Engine `scene.pkg` files can contain arbitrary compiled HLSL/GLSL shaders (`.dxs`), custom SceneScript JavaScript, and 3D bone/puppet rigs. **Video** and **Web** wallpapers convert directly, while **Scene** conversions are best-effort and log warnings whenever a layer references an unsupported custom shader or particle operator.
+| Wallpaper Engine Type | Result in Lively | What WE2Lively Converts |
+| --- | --- | --- |
+| **Video** (`"type": "video"`) | Video (`Type: 7`) | Lossless video copy + preview/thumbnail metadata. |
+| **Web** (`"type": "web"`) | Web (`Type: 1`) | Copies web assets, maps properties to `LivelyProperties.json`, and injects `we-lively-shim.js` (`wallpaperPropertyListener`, `wallpaperRegisterAudioListener`, pause events). |
+| **Scene** (`"type": "scene"` / `scene.pkg`) | WebGL2 (`Type: 1`) | Best-effort conversion: unpacks `PKGVxxxx`, decodes `.tex` textures (`PNG`/`JPG`/`GIF`/`MP4`, `RGBA8888`, `RG88`, `R8`, `LZ4`, `DXT1`/`DXT3`/`DXT5`), extracts fonts & audio, emulates core shaders (`foliagesway`, `pulse`, `iris`, `shake`, `bloom`, circular audio rings, `Simple_Audio_Bars`), basic particles, and Clock/Day/Date layers. |
 
-## Usage
+### Honest Scene Compatibility Notes
+Wallpaper Engine `scene.pkg` files can use arbitrary compiled DirectX shaders (`.dxs`), custom SceneScript JavaScript, and 3D bone/puppet rigs. **Video** and **Web** wallpapers convert directly; **Scene** conversions are best-effort and log warnings whenever an unsupported shader or operator is encountered.
 
-### Desktop App (`WE2Lively.exe`)
-1. Launch `WE2Lively.exe`.
-2. Drag and drop a Wallpaper Engine `.zip` (or folder containing `project.json`) onto the window.
-3. *(Optional)* Pick an audio file (`.mp3`/`.ogg`/`.wav`) or showcase video (`.webm`/`.mp4`) to embed looping audio.
-4. Click **Convert to Lively .zip**, or check **Also install / update in Lively Library** to install in place.
-5. Drag the generated `.zip` onto Lively Wallpaper (or switch wallpapers in Lively to reload an in-place update).
+---
 
-### CLI (`WE2Lively.Cli.exe`)
+## Quick Start
+
+1. Download **`WE2Lively-win-x64.zip`** from [Releases](../../releases) and extract it.
+2. Run **`WE2Lively.exe`**.
+3. Drag and drop a Wallpaper Engine `.zip` (or folder containing `project.json`) onto the window.
+4. *(Optional)* Pick an audio file (`.mp3`/`.ogg`/`.wav`) or showcase video (`.webm`/`.mp4`) to embed looping sound with automatic audio-reactive FFT visualization.
+5. Click **Convert to Lively .zip**, then drag the resulting `.zip` into **Lively Wallpaper** (or enable **Also install / update in Lively Library**).
+
+See the full **[User Guide](docs/USER_GUIDE.md)** for Lively audio settings, SmartScreen info, and troubleshooting.
+
+---
+
+## CLI Usage (`WE2Lively.Cli.exe`)
+
 ```powershell
 # Inspect a Wallpaper Engine package
 WE2Lively.Cli inspect "C:\path\to\wallpaper.zip"
@@ -44,9 +49,11 @@ WE2Lively.Cli convert "C:\path\to\wallpaper.zip" -a "C:\path\to\showcase.webm" -
 WE2Lively.Cli convert "C:\path\to\wallpaper.zip" --install-lively
 ```
 
+---
+
 ## Building from Source
 
-Requires the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) on Windows:
+Requires the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) on Windows (see [Architecture & Developer Guide](docs/ARCHITECTURE.md)):
 
 ```powershell
 # Run unit & integration tests
@@ -59,7 +66,7 @@ dotnet publish src/WE2Lively.Cli/WE2Lively.Cli.csproj -c Release -r win-x64 --se
 
 ## Releasing on GitHub
 
-Push this repository to GitHub and push a tag like `v1.0.0` (or trigger the **Release** workflow manually in GitHub Actions). `.github/workflows/release.yml` automatically runs `dotnet test` and publishes `WE2Lively-win-x64.zip` to GitHub Releases.
+Push this repository to GitHub and push a tag like `v1.0.0` (or run the **Build & Release** workflow manually in GitHub Actions). [release.yml](.github/workflows/release.yml) runs `dotnet test` and publishes `WE2Lively-win-x64.zip` to GitHub Releases.
 
 ## License
 

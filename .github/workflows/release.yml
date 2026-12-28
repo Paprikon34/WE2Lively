@@ -32,7 +32,7 @@ jobs:
           dotnet publish src/WE2Lively.App/WE2Lively.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -p:DebugSymbols=false -o publish/app
           dotnet publish src/WE2Lively.Cli/WE2Lively.Cli.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=none -p:DebugSymbols=false -o publish/cli
           New-Item -ItemType Directory -Force -Path publish/WE2Lively-win-x64 | Out-Null
-          Copy-Item publish/app/*, publish/cli/*, README.md, LICENSE publish/WE2Lively-win-x64/ -Force
+          Copy-Item publish/app/*, publish/cli/*, README.md, LICENSE, docs/USER_GUIDE.md publish/WE2Lively-win-x64/ -Force
 
       - name: Package Release Zip
         shell: pwsh
