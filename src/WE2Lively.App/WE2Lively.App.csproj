@@ -9,8 +9,13 @@
     <Version>1.0.0</Version>
     <Authors>Patrik Michael Balog</Authors>
     <Copyright>Copyright (c) 2026 Patrik Michael Balog</Copyright>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <Description>Convert Wallpaper Engine wallpapers (.zip, folders, scene.pkg) to Lively Wallpaper packages.</Description>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\WE2Lively.Core\WE2Lively.Core.csproj" />

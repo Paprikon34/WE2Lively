@@ -8,6 +8,7 @@
     <Version>1.0.0</Version>
     <Authors>Patrik Michael Balog</Authors>
     <Copyright>Copyright (c) 2026 Patrik Michael Balog</Copyright>
+    <ApplicationIcon>..\WE2Lively.App\Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>

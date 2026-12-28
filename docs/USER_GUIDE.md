@@ -6,10 +6,18 @@ This guide walks you through downloading **WE2Lively**, converting a Wallpaper E
 
 ## Step 1: Download & Launch WE2Lively
 
-1. Go to the **Releases** page of this repository and download `WE2Lively-win-x64.zip`.
-2. Right-click `WE2Lively-win-x64.zip` → **Extract All...** into a folder (for example, `C:\Tools\WE2Lively`).
-3. Double-click **`WE2Lively.exe`** to open the desktop app.
-   > **Windows SmartScreen note:** Because the `.exe` is unsigned open-source software, Windows Defender SmartScreen may show *"Windows protected your PC"*. Click **More info** → **Run anyway**, or [build from source](../README.md#building-from-source) using the .NET 9 SDK.
+### Option A: Windows Installer (Recommended)
+1. Go to the **Releases** page of this repository and download **`WE2Lively-Setup-1.0.0.exe`**.
+2. Double-click the installer and follow the setup wizard.
+3. Check **Create a Desktop shortcut** (checked by default) and **Create a Start Menu shortcut** if desired, then click **Install**.
+4. Launch **WE2Lively** from your Desktop shortcut or Start Menu (you can uninstall anytime from Windows **Settings → Apps → Installed apps**).
+
+### Option B: Portable Zip
+1. Download **`WE2Lively-win-x64.zip`** from the **Releases** page.
+2. Right-click the `.zip` → **Extract All...** into a folder (for example, `C:\Tools\WE2Lively`).
+3. Double-click **`WE2Lively.exe`**.
+
+> **Windows SmartScreen note:** Because the `.exe` is unsigned open-source software, Windows Defender SmartScreen may show *"Windows protected your PC"*. Click **More info** → **Run anyway**, or [build from source](../README.md#building-from-source) using the .NET 9 SDK.
 
 *(You do **not** need to install .NET separately—the release build is self-contained for 64-bit Windows.)*
 

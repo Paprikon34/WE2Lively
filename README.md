@@ -23,11 +23,19 @@ Wallpaper Engine `scene.pkg` files can use arbitrary compiled DirectX shaders (`
 
 ## Quick Start
 
+### Option A: Windows Installer (Recommended)
+1. Download **`WE2Lively-Setup-1.0.0.exe`** from [Releases](../../releases).
+2. Run the installer, choose whether to **Create a Desktop shortcut**, and click **Install**.
+3. Launch **WE2Lively** from your Desktop or Start Menu.
+
+### Option B: Portable Zip
 1. Download **`WE2Lively-win-x64.zip`** from [Releases](../../releases) and extract it.
 2. Run **`WE2Lively.exe`**.
-3. Drag and drop a Wallpaper Engine `.zip` (or folder containing `project.json`) onto the window.
-4. *(Optional)* Pick an audio file (`.mp3`/`.ogg`/`.wav`) or showcase video (`.webm`/`.mp4`) to embed looping sound with automatic audio-reactive FFT visualization.
-5. Click **Convert to Lively .zip**, then drag the resulting `.zip` into **Lively Wallpaper** (or enable **Also install / update in Lively Library**).
+
+### Converting a Wallpaper
+1. Drag and drop a Wallpaper Engine `.zip` (or folder containing `project.json`) onto the window.
+2. *(Optional)* Pick an audio file (`.mp3`/`.ogg`/`.wav`) or showcase video (`.webm`/`.mp4`) to embed looping sound with automatic audio-reactive FFT visualization.
+3. Click **Convert to Lively .zip**, then drag the resulting `.zip` into **Lively Wallpaper** (or enable **Also install / update in Lively Library**).
 
 See the full **[User Guide](docs/USER_GUIDE.md)** for Lively audio settings, SmartScreen info, and troubleshooting.
 
@@ -66,7 +74,7 @@ dotnet publish src/WE2Lively.Cli/WE2Lively.Cli.csproj -c Release -r win-x64 --se
 
 ## Releasing on GitHub
 
-Push this repository to GitHub and push a tag like `v1.0.0` (or run the **Build & Release** workflow manually in GitHub Actions). [release.yml](.github/workflows/release.yml) runs `dotnet test` and publishes `WE2Lively-win-x64.zip` to GitHub Releases.
+Push this repository to GitHub and push a tag like `v1.0.0` (or run the **Build & Release** workflow manually in GitHub Actions). [release.yml](.github/workflows/release.yml) runs `dotnet test` and publishes both `WE2Lively-Setup-1.0.0.exe` (Inno Setup installer) and `WE2Lively-win-x64.zip` (portable) to GitHub Releases.
 
 ## License
 
