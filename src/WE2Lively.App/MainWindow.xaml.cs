@@ -14,6 +14,7 @@ public partial class MainWindow : Window
     private string? _inputPath;
     private string? _audioPath;
     private string? _lastOutputTarget;
+    private bool _isSecurityBlocked;
 
     public MainWindow()
     {
@@ -114,6 +115,7 @@ public partial class MainWindow : Window
     private async void LoadInput(string path)
     {
         _inputPath = path;
+        _isSecurityBlocked = false;
         InputPathBox.Text = path;
         ConvertBtn.IsEnabled = false;
         SecurityBanner.Visibility = Visibility.Collapsed;
@@ -135,10 +137,13 @@ public partial class MainWindow : Window
                 $"Type: {summary.Project.RawType} | Properties: {summary.Project.Properties.Count} | " +
                 $"PKG entries: {(summary.HasScenePkg ? summary.PkgEntryCount : 0)} | {audioInfo}";
 
-            InspectStatusText.Text = summary.Security.HasHighRisk
-                ? "Security alert: dangerous files detected (unsafe files will be blocked)."
+            _isSecurityBlocked = summary.Security.HasHighRisk;
+            InspectStatusText.Text = _isSecurityBlocked
+                ? "Blocked: unsafe program or script detected — no Lively package will be created."
                 : "Ready to convert.";
-            ConvertBtn.IsEnabled = summary.Project.Type != WeWallpaperType.Application && summary.Project.Type != WeWallpaperType.Unknown;
+            ConvertBtn.IsEnabled = !_isSecurityBlocked &&
+                                   summary.Project.Type != WeWallpaperType.Application &&
+                                   summary.Project.Type != WeWallpaperType.Unknown;
 
             LogBox.Clear();
             AppendLog($"Inspected: {summary.Project.Title} [{summary.Project.Type}]");
@@ -155,6 +160,32 @@ public partial class MainWindow : Window
             {
                 AppendLog($"[Note] {hint}");
             }
+
+            if (_isSecurityBlocked)
+            {
+                string advice = SecurityScanner.BuildBlockedUserAdvice(summary.Security);
+                AppendLog(string.Empty);
+                AppendLog(advice);
+                MessageBox.Show(this, advice, "Security Warning — Package Blocked", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+        catch (InvalidDataException ex)
+        {
+            _isSecurityBlocked = true;
+            TypeBadgeText.Text = "BLOCKED";
+            ProjectTitleText.Text = "Archive rejected for security";
+            ProjectDetailsText.Text = ex.Message;
+            InspectStatusText.Text = "Blocked: unsafe zip path rejected before extraction.";
+            SecurityBanner.Visibility = Visibility.Visible;
+            SecurityBanner.Background = new SolidColorBrush(Color.FromRgb(0x36, 0x16, 0x1B));
+            SecurityBanner.BorderBrush = new SolidColorBrush(Color.FromRgb(0xD9, 0x4A, 0x5B));
+            SecurityBannerText.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x7A, 0x8A));
+            SecurityBannerText.Text = "BLOCKED (UNSAFE ZIP)";
+            string advice = SecurityScanner.BuildZipArchiveBlockedAdvice(ex.Message);
+            LogBox.Clear();
+            AppendLog($"[Security:High] {ex.Message}");
+            AppendLog(advice);
+            MessageBox.Show(this, advice, "Archive Security Warning — Blocked", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         catch (Exception ex)
         {
@@ -178,6 +209,16 @@ public partial class MainWindow : Window
     private async void Convert_Click(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(_inputPath)) return;
+        if (_isSecurityBlocked)
+        {
+            MessageBox.Show(
+                this,
+                "This wallpaper package was blocked because hidden executables or unsafe scripts were detected. No Lively version will be created.",
+                "Security Warning — Package Blocked",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
 
         string defaultName = MakeSafeFileName(ProjectTitleText.Text) + "_Lively.zip";
         var saveDlg = new SaveFileDialog
@@ -210,23 +251,34 @@ public partial class MainWindow : Window
             UpdateSecurityBanner(result.Security);
             if (!result.Success)
             {
-                InspectStatusText.Text = "Conversion failed.";
+                _isSecurityBlocked = result.Security.HasHighRisk;
+                InspectStatusText.Text = _isSecurityBlocked
+                    ? "Blocked: no Lively package was created."
+                    : "Conversion failed.";
                 AppendLog($"[Failed] {result.ErrorMessage}");
                 foreach (string w in result.Warnings) AppendLog($"[!] {w}");
-                MessageBox.Show(result.ErrorMessage, "Conversion Failed", MessageBoxButton.OK, MessageBoxImage.Error);
+                foreach (string n in result.Notes) AppendLog(n);
+
+                if (_isSecurityBlocked)
+                {
+                    string advice = result.Notes.Count > 0
+                        ? string.Join(Environment.NewLine, result.Notes)
+                        : result.ErrorMessage ?? "Conversion blocked for security.";
+                    MessageBox.Show(this, advice, "Security Warning — Package Blocked", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+                else
+                {
+                    MessageBox.Show(this, result.ErrorMessage, "Conversion Failed", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
                 return;
             }
 
             _lastOutputTarget = result.OutputZipPath ?? result.InstalledDirectory;
             OpenOutBtn.IsEnabled = !string.IsNullOrEmpty(_lastOutputTarget);
-            InspectStatusText.Text = result.Security.BlockedFiles.Count > 0
-                ? "Converted (unsafe files stripped)."
-                : "Conversion succeeded!";
+            InspectStatusText.Text = "Conversion succeeded!";
 
             AppendLog($"--- Conversion Complete ---");
             AppendLog($"Title: {result.Title} | Lively Type: {result.LivelyType} | Assets: {result.ExtractedAssetsCount} | Properties: {result.MappedPropertiesCount}");
-            if (result.Security.BlockedFiles.Count > 0)
-                AppendLog($"[Security] Stripped {result.Security.BlockedFiles.Count} unsafe file(s): {string.Join(", ", result.Security.BlockedFiles)}");
             foreach (string n in result.Notes) AppendLog($"[+] {n}");
             foreach (string w in result.Warnings) AppendLog($"[!] {w}");
         }
@@ -234,12 +286,12 @@ public partial class MainWindow : Window
         {
             InspectStatusText.Text = "Conversion failed.";
             AppendLog($"[Error] {ex.Message}");
-            MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
             BusyBar.Visibility = Visibility.Collapsed;
-            ConvertBtn.IsEnabled = true;
+            ConvertBtn.IsEnabled = !_isSecurityBlocked;
         }
     }
 

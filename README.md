@@ -26,8 +26,8 @@ Wallpaper Engine `scene.pkg` files can use arbitrary compiled DirectX shaders (`
 Third-party wallpaper archives from the web can occasionally bundle hidden executables, malicious scripts, or crafted zip paths. Starting in **v1.1.0**, WE2Lively performs automatic pre-conversion security checks on every package:
 
 - **Zip Slip / path-traversal protection:** `.zip` archives are validated before extraction and rejected immediately if any entry attempts directory traversal (`../`) or rooted paths.
-- **Executable & script blocking:** Native binaries and Windows script payloads (`.exe`, `.dll`, `.bat`, `.cmd`, `.ps1`, `.vbs`, `.hta`, `.msi`, `.scr`, `.lnk`, etc.), Unicode right-to-left override (`U+202E`) spoofed filenames, and Wallpaper Engine `"application"` (`type: "application"`) packages are blocked and stripped so unsafe files are never written into converted outputs.
-- **Static Web script inspection:** `.html` and `.js` files in Web wallpapers are scanned for unexpected external `http(s)://` URLs, dynamic evaluation (`eval`, `new Function`), and Windows script host / protocol patterns (`ActiveXObject`, `WScript.Shell`, `Shell.Application`, `ms-msdt:`).
+- **Executable, script & malware blocking:** Native binaries and Windows script payloads (`.exe`, `.dll`, `.bat`, `.cmd`, `.ps1`, `.vbs`, `.hta`, `.msi`, `.scr`, `.lnk`, etc.), Unicode right-to-left override (`U+202E`) spoofed filenames, Wallpaper Engine `"application"` (`type: "application"`) packages, and dangerous Windows script patterns (`ActiveXObject`, `WScript.Shell`, `Shell.Application`, `ms-msdt:`) completely **block conversion** — no Lively package is created, and a warning popup explains what was found and what to do next.
+- **Static Web script warnings:** `.html` and `.js` files in Web wallpapers are also scanned for unexpected external `http(s)://` URLs and dynamic code (`eval`, `new Function`) and surfaced as warnings in the log.
 - **Safe Scene unpacking:** `scene.pkg` packages are parsed into JSON metadata and texture/audio assets and rendered locally via WebGL2 without executing native binaries.
 
 ---

@@ -65,11 +65,23 @@ internal static class Program
             {
                 Console.WriteLine($"  [SEC][{f.Severity}] {f.Message}");
             }
+            if (info.Security.HasHighRisk)
+            {
+                Console.WriteLine();
+                Console.WriteLine(SecurityScanner.BuildBlockedUserAdvice(info.Security));
+            }
             foreach (string hint in info.UnsupportedHints)
             {
                 Console.WriteLine($"Note:          {hint}");
             }
             return 0;
+        }
+        catch (InvalidDataException ex)
+        {
+            Console.Error.WriteLine($"Inspect failed: {ex.Message}");
+            Console.Error.WriteLine();
+            Console.Error.WriteLine(SecurityScanner.BuildZipArchiveBlockedAdvice(ex.Message));
+            return 2;
         }
         catch (Exception ex)
         {
@@ -128,6 +140,7 @@ internal static class Program
             {
                 Console.Error.WriteLine($"Conversion failed: {result.ErrorMessage}");
                 foreach (string w in result.Warnings) Console.Error.WriteLine($"  [!] {w}");
+                foreach (string n in result.Notes) Console.Error.WriteLine($"\n{n}");
                 return 3;
             }
 
@@ -143,6 +156,13 @@ internal static class Program
             foreach (string n in result.Notes) Console.WriteLine($"  [+] {n}");
             foreach (string w in result.Warnings) Console.WriteLine($"  [!] {w}");
             return 0;
+        }
+        catch (InvalidDataException ex)
+        {
+            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine();
+            Console.Error.WriteLine(SecurityScanner.BuildZipArchiveBlockedAdvice(ex.Message));
+            return 2;
         }
         catch (Exception ex)
         {

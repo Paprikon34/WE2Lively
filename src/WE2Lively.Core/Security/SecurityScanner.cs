@@ -102,7 +102,7 @@ public static partial class SecurityScanner
                 findings.Add(new SecurityFinding(
                     SecuritySeverity.High,
                     "BlockedExecutable",
-                    $"Blocked dangerous executable/script file '{rel}'. It will NOT be copied into the Lively package.",
+                    $"Detected dangerous executable/script file '{rel}'. Conversion is blocked so no Lively package will be created.",
                     rel));
                 continue;
             }
@@ -120,6 +120,48 @@ public static partial class SecurityScanner
             BlockedFiles = blocked
         };
     }
+
+    public static string BuildBlockedSummary(SecurityReport report)
+    {
+        if (report.BlockedFiles.Count > 0)
+        {
+            string sample = string.Join(", ", report.BlockedFiles.Take(4));
+            string extra = report.BlockedFiles.Count > 4 ? $" (+{report.BlockedFiles.Count - 4} more)" : string.Empty;
+            return $"{report.BlockedFiles.Count} unsafe file(s): {sample}{extra}";
+        }
+
+        var highFindings = report.Findings.Where(f => f.Severity == SecuritySeverity.High).ToList();
+        return highFindings.Count > 0 ? highFindings[0].Category : "High-risk content";
+    }
+
+    public static string BuildBlockedUserAdvice(SecurityReport report)
+    {
+        var highItems = report.Findings
+            .Where(f => f.Severity == SecuritySeverity.High)
+            .Select(f => $"• {f.Message}")
+            .Take(5)
+            .ToList();
+
+        string detectedBlock = highItems.Count > 0
+            ? $"Detected threats:{Environment.NewLine}{string.Join(Environment.NewLine, highItems)}{Environment.NewLine}{Environment.NewLine}"
+            : string.Empty;
+
+        return
+            $"WE2Lively blocked conversion — NO Lively wallpaper package was created.{Environment.NewLine}{Environment.NewLine}" +
+            detectedBlock +
+            $"What you should do:{Environment.NewLine}" +
+            $"1. Do NOT run, double-click, or manually extract any executable or script from this package.{Environment.NewLine}" +
+            $"2. Delete this .zip / folder immediately and run a scan in Windows Security (Microsoft Defender).{Environment.NewLine}" +
+            $"3. Download the wallpaper again only from a trusted creator or official source.";
+    }
+
+    public static string BuildZipArchiveBlockedAdvice(string errorMessage) =>
+        $"WE2Lively rejected this archive before extracting it — NO files were unpacked and NO Lively package was created.{Environment.NewLine}{Environment.NewLine}" +
+        $"Reason: {errorMessage}{Environment.NewLine}{Environment.NewLine}" +
+        $"What you should do:{Environment.NewLine}" +
+        $"1. Do NOT extract this .zip with Windows Explorer, 7-Zip, or WinRAR (path-traversal entries can write outside the target folder).{Environment.NewLine}" +
+        $"2. Delete the .zip file immediately and run a scan with Windows Security (Microsoft Defender).{Environment.NewLine}" +
+        $"3. Only obtain wallpaper packages from trusted sources.";
 
     private static void ScanWebFile(string fullPath, string relPath, List<SecurityFinding> findings)
     {

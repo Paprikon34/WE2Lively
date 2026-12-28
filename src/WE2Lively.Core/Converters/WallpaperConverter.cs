@@ -67,14 +67,28 @@ public static class WallpaperConverter
         string projectJsonPath = FindProjectJson(sourceScope.DirectoryPath);
         var project = WeProject.Parse(File.ReadAllText(projectJsonPath));
 
-        string stagingDir = Path.Combine(Path.GetTempPath(), "we2lively_out_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(stagingDir);
-
         var notes = new List<string>();
         var warnings = new List<string>();
         var security = SecurityScanner.ScanDirectory(sourceScope.DirectoryPath, project);
         foreach (var finding in security.Findings)
             warnings.Add($"[SECURITY][{finding.Severity}] {finding.Message}");
+
+        if (security.HasHighRisk)
+        {
+            return new ConversionResult
+            {
+                Success = false,
+                Title = project.Title,
+                SourceType = project.Type,
+                Warnings = warnings.ToArray(),
+                Notes = [SecurityScanner.BuildBlockedUserAdvice(security)],
+                Security = security,
+                ErrorMessage = $"Security block: Conversion stopped and no Lively package was created ({SecurityScanner.BuildBlockedSummary(security)})."
+            };
+        }
+
+        string stagingDir = Path.Combine(Path.GetTempPath(), "we2lively_out_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(stagingDir);
 
         try
         {

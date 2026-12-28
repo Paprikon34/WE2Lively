@@ -96,7 +96,7 @@ public sealed class SecurityScannerTests
     }
 
     [Fact]
-    public void Convert_WebWallpaperStripsDangerousFilesAndReportsFindings()
+    public void Convert_WebWallpaperWithHiddenExecutablesIsBlockedAndCreatesNoOutput()
     {
         using var dir = new TempDir();
         string srcDir = Path.Combine(dir.Path, "input");
@@ -115,17 +115,86 @@ public sealed class SecurityScannerTests
             OutputZipPath = outZip
         });
 
-        Assert.True(result.Success);
+        Assert.False(result.Success);
         Assert.True(result.Security.HasHighRisk);
         Assert.Equal(2, result.Security.BlockedFiles.Count);
         Assert.Contains(result.Warnings, w => w.Contains("[SECURITY]", StringComparison.Ordinal));
-        Assert.True(File.Exists(outZip));
+        Assert.Contains(result.Notes, n => n.Contains("What you should do", StringComparison.Ordinal));
+        Assert.False(File.Exists(outZip));
+    }
 
-        using var outArchive = ZipFile.OpenRead(outZip);
-        var entryNames = outArchive.Entries.Select(e => e.FullName).ToList();
-        Assert.Contains("index.html", entryNames);
-        Assert.DoesNotContain(entryNames, n => n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(entryNames, n => n.EndsWith(".bat", StringComparison.OrdinalIgnoreCase));
+    [Fact]
+    public void Convert_VideoWallpaperWithHiddenExecutableIsBlockedAndCreatesNoOutput()
+    {
+        using var dir = new TempDir();
+        string srcDir = Path.Combine(dir.Path, "video_input");
+        Directory.CreateDirectory(srcDir);
+
+        File.WriteAllText(Path.Combine(srcDir, "project.json"),
+            """{ "title": "Hidden Video Malware", "type": "video", "file": "bg.mp4" }""");
+        File.WriteAllBytes(Path.Combine(srcDir, "bg.mp4"), [0x00, 0x00, 0x00, 0x18]);
+        File.WriteAllBytes(Path.Combine(srcDir, "hidden_payload.exe"), [0x4D, 0x5A, 0x90, 0x00]);
+
+        string outZip = Path.Combine(dir.Path, "video_blocked_Lively.zip");
+        var result = WallpaperConverter.Convert(new ConversionOptions
+        {
+            InputPath = srcDir,
+            OutputZipPath = outZip
+        });
+
+        Assert.False(result.Success);
+        Assert.True(result.Security.HasHighRisk);
+        Assert.Contains("hidden_payload.exe", result.Security.BlockedFiles);
+        Assert.False(File.Exists(outZip));
+    }
+
+    [Fact]
+    public void Convert_WebWallpaperWithActiveXScriptIsBlockedAndCreatesNoOutput()
+    {
+        using var dir = new TempDir();
+        string srcDir = Path.Combine(dir.Path, "web_script_input");
+        Directory.CreateDirectory(srcDir);
+
+        File.WriteAllText(Path.Combine(srcDir, "project.json"),
+            """{ "title": "ActiveX Script", "type": "web", "file": "index.html" }""");
+        File.WriteAllText(Path.Combine(srcDir, "index.html"),
+            """<script>new ActiveXObject("WScript.Shell");</script>""");
+
+        string outZip = Path.Combine(dir.Path, "script_blocked_Lively.zip");
+        var result = WallpaperConverter.Convert(new ConversionOptions
+        {
+            InputPath = srcDir,
+            OutputZipPath = outZip
+        });
+
+        Assert.False(result.Success);
+        Assert.True(result.Security.HasHighRisk);
+        Assert.False(File.Exists(outZip));
+    }
+
+    [Fact]
+    public void Convert_WebWallpaperWithOnlyExternalUrlWarnsButSucceeds()
+    {
+        using var dir = new TempDir();
+        string srcDir = Path.Combine(dir.Path, "web_cdn_input");
+        Directory.CreateDirectory(srcDir);
+
+        File.WriteAllText(Path.Combine(srcDir, "project.json"),
+            """{ "title": "Font CDN Web", "type": "web", "file": "index.html" }""");
+        File.WriteAllText(Path.Combine(srcDir, "index.html"),
+            """<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter"><h1>Hi</h1>""");
+
+        string outZip = Path.Combine(dir.Path, "web_cdn_Lively.zip");
+        var result = WallpaperConverter.Convert(new ConversionOptions
+        {
+            InputPath = srcDir,
+            OutputZipPath = outZip
+        });
+
+        Assert.True(result.Success);
+        Assert.False(result.Security.HasHighRisk);
+        Assert.True(result.Security.HasWarnings);
+        Assert.True(File.Exists(outZip));
     }
 
     [Fact]
@@ -149,7 +218,7 @@ public sealed class SecurityScannerTests
         Assert.False(result.Success);
         Assert.True(result.Security.HasHighRisk);
         Assert.False(File.Exists(outZip));
-        Assert.Contains("Blocked", result.ErrorMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Security block", result.ErrorMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
     }
 
     private sealed class TempDir : IDisposable

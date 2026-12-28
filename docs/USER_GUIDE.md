@@ -107,9 +107,8 @@ Open PowerShell or Command Prompt in the extracted folder:
 When downloading wallpaper archives from third-party websites, untrusted packages can contain hidden executables, obfuscated scripts, or path-traversal zip entries. WE2Lively automatically checks every package during **Inspect** and **Convert**:
 
 - **Archive path validation:** Rejects `.zip` files with `../` traversal or rooted paths before extraction.
-- **Dangerous file filtering:** Detects and strips executables/scripts (`.exe`, `.dll`, `.bat`, `.cmd`, `.ps1`, `.vbs`, `.hta`, `.msi`, `.scr`, `.lnk`, etc.) and right-to-left override (`U+202E`) disguised filenames so they are never copied into converted Lively packages.
-- **`Application` type blocking:** Rejects `"type": "application"` packages because they execute native Windows programs rather than web or video wallpapers.
-- **Static Web code scan:** Flags external `http(s)://` URLs, `eval` / `new Function`, and Windows scripting APIs (`ActiveXObject`, `WScript.Shell`, `Shell.Application`, `ms-msdt:`) inside `.html` / `.js` files so you can review findings in the log before opening the wallpaper in Lively.
+- **Unwanted program & script blocking:** If any executable/script (`.exe`, `.dll`, `.bat`, `.cmd`, `.ps1`, `.vbs`, `.hta`, `.msi`, `.scr`, `.lnk`, etc.), right-to-left override (`U+202E`) disguised filename, `"type": "application"` package, or Windows scripting exploit pattern (`ActiveXObject`, `WScript.Shell`, `Shell.Application`, `ms-msdt:`) is detected, **conversion is completely blocked** so no Lively package is created, and a **Security Warning popup** appears with steps to delete/quarantine and scan the download with Windows Security.
+- **Static Web code warnings:** Flags unexpected external `http(s)://` URLs and `eval` / `new Function` calls inside `.html` / `.js` files so you can review findings in the log before opening the wallpaper in Lively.
 
 ---
 
