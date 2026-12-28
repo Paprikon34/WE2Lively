@@ -95,7 +95,7 @@
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="WE2Lively" FontSize="22" FontWeight="Bold" Foreground="#3EF5F1"/>
                     <Border Background="#182735" CornerRadius="6" Padding="8,3" Margin="10,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="v1.0.0" FontSize="11" Foreground="#8CCFD3"/>
+                        <TextBlock Text="v1.1.0" FontSize="11" Foreground="#8CCFD3"/>
                     </Border>
                 </StackPanel>
                 <TextBlock Text="Convert Wallpaper Engine (.zip, folders, scene.pkg, web, video) into Lively Wallpaper packages"
@@ -134,6 +134,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <Border Grid.Column="0" Width="112" Height="64" Background="#0B0F14" BorderBrush="#202B3B" BorderThickness="1"
                         CornerRadius="8" Margin="0,0,14,0">
@@ -148,6 +149,11 @@
                     <TextBlock x:Name="ProjectDetailsText" Text="Drop a .zip from vsthemes / Steam Workshop backup or select a folder with project.json"
                                FontSize="12" Foreground="#8E9DB0" Margin="0,4,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
+                <Border Grid.Column="2" x:Name="SecurityBanner" Background="#112D24" BorderBrush="#288B67" BorderThickness="1"
+                        CornerRadius="8" Padding="10,6" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                    <TextBlock x:Name="SecurityBannerText" Text="SAFE SCAN: CLEAN" FontSize="11.5" FontWeight="SemiBold"
+                               Foreground="#4CE3B5"/>
+                </Border>
             </Grid>
         </Border>
 

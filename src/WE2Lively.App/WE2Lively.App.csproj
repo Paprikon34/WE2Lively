@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>WE2Lively</AssemblyName>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Authors>Patrik Michael Balog</Authors>
     <Copyright>Copyright (c) 2026 Patrik Michael Balog</Copyright>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>

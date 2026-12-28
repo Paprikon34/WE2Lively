@@ -1,5 +1,5 @@
 #define MyAppName "WE2Lively"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "Patrik Michael Balog"
 #define MyAppURL "https://github.com/Paprikon34/WE2Lively"
 #define MyAppExeName "WE2Lively.exe"

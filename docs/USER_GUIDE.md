@@ -7,7 +7,7 @@ This guide walks you through downloading **WE2Lively**, converting a Wallpaper E
 ## Step 1: Download & Launch WE2Lively
 
 ### Option A: Windows Installer (Recommended)
-1. Go to the **Releases** page of this repository and download **`WE2Lively-Setup-1.0.0.exe`**.
+1. Go to the **Releases** page of this repository and download **`WE2Lively-Setup-1.1.0.exe`**.
 2. Double-click the installer and follow the setup wizard.
 3. Check **Create a Desktop shortcut** (checked by default) and **Create a Start Menu shortcut** if desired, then click **Install**.
 4. Launch **WE2Lively** from your Desktop shortcut or Start Menu (you can uninstall anytime from Windows **Settings → Apps → Installed apps**).
@@ -42,6 +42,7 @@ WE2Lively accepts any of the following inputs:
    - **Type badge:** `VIDEO`, `WEB`, or `SCENE` (with PKG entry count if `scene.pkg` is present).
    - **Properties:** Number of customizable settings found in `project.json`.
    - **Audio status:** Whether an audio file is already embedded in the wallpaper.
+   - **Security badge:** Automatic safety scan status (`SAFE SCAN: CLEAN`, `NOTICE`, `WARNINGS`, or `HIGH RISK`).
 3. *(Optional)* **Attach music or extract audio from a showcase video:**
    Many Wallpaper Engine scenes don't ship with an audio file—they only react to system audio. If you have a matching song or downloaded a preview video:
    - Click **Pick Audio/Video...** (or drag-and-drop the media file onto the window after loading your wallpaper).
@@ -101,6 +102,17 @@ Open PowerShell or Command Prompt in the extracted folder:
 
 ---
 
+## Security & Malware Protection
+
+When downloading wallpaper archives from third-party websites, untrusted packages can contain hidden executables, obfuscated scripts, or path-traversal zip entries. WE2Lively automatically checks every package during **Inspect** and **Convert**:
+
+- **Archive path validation:** Rejects `.zip` files with `../` traversal or rooted paths before extraction.
+- **Dangerous file filtering:** Detects and strips executables/scripts (`.exe`, `.dll`, `.bat`, `.cmd`, `.ps1`, `.vbs`, `.hta`, `.msi`, `.scr`, `.lnk`, etc.) and right-to-left override (`U+202E`) disguised filenames so they are never copied into converted Lively packages.
+- **`Application` type blocking:** Rejects `"type": "application"` packages because they execute native Windows programs rather than web or video wallpapers.
+- **Static Web code scan:** Flags external `http(s)://` URLs, `eval` / `new Function`, and Windows scripting APIs (`ActiveXObject`, `WScript.Shell`, `Shell.Application`, `ms-msdt:`) inside `.html` / `.js` files so you can review findings in the log before opening the wallpaper in Lively.
+
+---
+
 ## Compatibility Guide
 
 | Wallpaper Engine Type | Conversion Quality | Notes |
@@ -108,7 +120,7 @@ Open PowerShell or Command Prompt in the extracted folder:
 | **Video** (`"type": "video"`) | Direct / Lossless | Copies `.mp4`/`.webm`/`.mov`/`.mkv`/`.avi`/`.wmv` as Lively Type `7`. |
 | **Web** (`"type": "web"`) | High | Copies HTML/CSS/JS and injects `we-lively-shim.js` to bridge properties, audio visualizer data, and pause events. |
 | **Scene** (`"type": "scene"` / `scene.pkg`) | Best-effort WebGL2/Canvas2D | Unpacks `PKGV` & `.tex` (`PNG`, `JPG`, `GIF`, `RGBA8888`, `RG88`, `R8`, `LZ4`, `DXT1/3/5`, embedded `MP4`), extracts fonts & audio, supports layers, transforms, `foliagesway`, `pulse`, `iris`, `shake`, `bloom`, audio rings/bars, clock/day/date scripts, and common particle presets. Custom compiled `.dxs` shaders, SceneScript logic, and 3D puppet rigs are skipped with warnings. |
-| **Application** (`"type": "application"`) | Not supported | Standalone `.exe` wallpapers should be imported directly via Lively's own App wallpaper option. |
+| **Application** (`"type": "application"`) | Blocked for security | Standalone `.exe` packages execute arbitrary native programs and are rejected by WE2Lively. |
 
 ---
 

@@ -5,6 +5,7 @@ using System.Windows.Media;
 using Microsoft.Win32;
 using WE2Lively.Core.Converters;
 using WE2Lively.Core.Models;
+using WE2Lively.Core.Security;
 
 namespace WE2Lively.App;
 
@@ -115,6 +116,7 @@ public partial class MainWindow : Window
         _inputPath = path;
         InputPathBox.Text = path;
         ConvertBtn.IsEnabled = false;
+        SecurityBanner.Visibility = Visibility.Collapsed;
         BusyBar.Visibility = Visibility.Visible;
         InspectStatusText.Text = "Inspecting Wallpaper Engine package...";
 
@@ -123,6 +125,7 @@ public partial class MainWindow : Window
             var summary = await Task.Run(() => WallpaperConverter.Inspect(path));
             TypeBadgeText.Text = summary.Project.Type.ToString().ToUpperInvariant();
             ProjectTitleText.Text = summary.Project.Title;
+            UpdateSecurityBanner(summary.Security);
 
             string audioInfo = summary.EmbeddedAudioFiles.Count > 0
                 ? $"Embedded audio: {string.Join(", ", summary.EmbeddedAudioFiles)}"
@@ -132,11 +135,22 @@ public partial class MainWindow : Window
                 $"Type: {summary.Project.RawType} | Properties: {summary.Project.Properties.Count} | " +
                 $"PKG entries: {(summary.HasScenePkg ? summary.PkgEntryCount : 0)} | {audioInfo}";
 
-            InspectStatusText.Text = "Ready to convert.";
+            InspectStatusText.Text = summary.Security.HasHighRisk
+                ? "Security alert: dangerous files detected (unsafe files will be blocked)."
+                : "Ready to convert.";
             ConvertBtn.IsEnabled = summary.Project.Type != WeWallpaperType.Application && summary.Project.Type != WeWallpaperType.Unknown;
 
             LogBox.Clear();
             AppendLog($"Inspected: {summary.Project.Title} [{summary.Project.Type}]");
+            if (summary.Security.Findings.Count == 0)
+            {
+                AppendLog("[Security] Static scan clean (no dangerous executables or suspicious scripts detected).");
+            }
+            else
+            {
+                foreach (var finding in summary.Security.Findings)
+                    AppendLog($"[Security:{finding.Severity}] {finding.Message}");
+            }
             foreach (string hint in summary.UnsupportedHints)
             {
                 AppendLog($"[Note] {hint}");
@@ -148,6 +162,11 @@ public partial class MainWindow : Window
             ProjectTitleText.Text = "Could not parse Wallpaper Engine package";
             ProjectDetailsText.Text = ex.Message;
             InspectStatusText.Text = "Inspection failed.";
+            SecurityBanner.Visibility = Visibility.Visible;
+            SecurityBanner.Background = new SolidColorBrush(Color.FromRgb(0x36, 0x16, 0x1B));
+            SecurityBanner.BorderBrush = new SolidColorBrush(Color.FromRgb(0xD9, 0x4A, 0x5B));
+            SecurityBannerText.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x7A, 0x8A));
+            SecurityBannerText.Text = "BLOCKED / INVALID";
             AppendLog($"[Error] {ex.Message}");
         }
         finally
@@ -188,20 +207,26 @@ public partial class MainWindow : Window
         try
         {
             var result = await Task.Run(() => WallpaperConverter.Convert(options));
+            UpdateSecurityBanner(result.Security);
             if (!result.Success)
             {
                 InspectStatusText.Text = "Conversion failed.";
                 AppendLog($"[Failed] {result.ErrorMessage}");
+                foreach (string w in result.Warnings) AppendLog($"[!] {w}");
                 MessageBox.Show(result.ErrorMessage, "Conversion Failed", MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
 
             _lastOutputTarget = result.OutputZipPath ?? result.InstalledDirectory;
             OpenOutBtn.IsEnabled = !string.IsNullOrEmpty(_lastOutputTarget);
-            InspectStatusText.Text = "Conversion succeeded!";
+            InspectStatusText.Text = result.Security.BlockedFiles.Count > 0
+                ? "Converted (unsafe files stripped)."
+                : "Conversion succeeded!";
 
             AppendLog($"--- Conversion Complete ---");
             AppendLog($"Title: {result.Title} | Lively Type: {result.LivelyType} | Assets: {result.ExtractedAssetsCount} | Properties: {result.MappedPropertiesCount}");
+            if (result.Security.BlockedFiles.Count > 0)
+                AppendLog($"[Security] Stripped {result.Security.BlockedFiles.Count} unsafe file(s): {string.Join(", ", result.Security.BlockedFiles)}");
             foreach (string n in result.Notes) AppendLog($"[+] {n}");
             foreach (string w in result.Warnings) AppendLog($"[!] {w}");
         }
@@ -228,6 +253,41 @@ public partial class MainWindow : Window
         else if (Directory.Exists(_lastOutputTarget))
         {
             Process.Start("explorer.exe", $"\"{_lastOutputTarget}\"");
+        }
+    }
+
+    private void UpdateSecurityBanner(SecurityReport security)
+    {
+        SecurityBanner.Visibility = Visibility.Visible;
+        if (security.HasHighRisk)
+        {
+            SecurityBanner.Background = new SolidColorBrush(Color.FromRgb(0x36, 0x16, 0x1B));
+            SecurityBanner.BorderBrush = new SolidColorBrush(Color.FromRgb(0xD9, 0x4A, 0x5B));
+            SecurityBannerText.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x7A, 0x8A));
+            SecurityBannerText.Text = security.BlockedFiles.Count > 0
+                ? $"HIGH RISK ({security.BlockedFiles.Count} BLOCKED)"
+                : "HIGH RISK";
+        }
+        else if (security.HasWarnings)
+        {
+            SecurityBanner.Background = new SolidColorBrush(Color.FromRgb(0x33, 0x28, 0x12));
+            SecurityBanner.BorderBrush = new SolidColorBrush(Color.FromRgb(0xE0, 0xA8, 0x2E));
+            SecurityBannerText.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xCE, 0x5C));
+            SecurityBannerText.Text = $"WARNINGS ({security.Findings.Count})";
+        }
+        else if (security.Findings.Count > 0)
+        {
+            SecurityBanner.Background = new SolidColorBrush(Color.FromRgb(0x16, 0x28, 0x38));
+            SecurityBanner.BorderBrush = new SolidColorBrush(Color.FromRgb(0x3E, 0x9C, 0xF5));
+            SecurityBannerText.Foreground = new SolidColorBrush(Color.FromRgb(0x7C, 0xC4, 0xFF));
+            SecurityBannerText.Text = $"NOTICE ({security.Findings.Count})";
+        }
+        else
+        {
+            SecurityBanner.Background = new SolidColorBrush(Color.FromRgb(0x11, 0x2D, 0x24));
+            SecurityBanner.BorderBrush = new SolidColorBrush(Color.FromRgb(0x28, 0x8B, 0x67));
+            SecurityBannerText.Foreground = new SolidColorBrush(Color.FromRgb(0x4C, 0xE3, 0xB5));
+            SecurityBannerText.Text = "SAFE SCAN: CLEAN";
         }
     }
 

@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using WE2Lively.Core.Models;
 using WE2Lively.Core.Pkg;
+using WE2Lively.Core.Security;
 
 namespace WE2Lively.Core.Converters;
 
@@ -42,7 +43,9 @@ public static class WallpaperConverter
         if (project.Type == WeWallpaperType.Scene)
             hints.Add("Scene (.pkg) conversion extracts textures, masks, fonts, core effects, particles, and clock/date layers; proprietary custom shaders or 3D skeletal rigs are best-effort.");
         else if (project.Type == WeWallpaperType.Application)
-            hints.Add("Wallpaper Engine 'application' (.exe) wallpapers cannot be sandboxed into a Lively web/video archive; use Lively's App wallpaper import directly on Windows.");
+            hints.Add("Wallpaper Engine 'application' (.exe) wallpapers are blocked because native executables cannot be sandboxed into a Lively web/video archive.");
+
+        var security = SecurityScanner.ScanDirectory(sourceScope.DirectoryPath, project);
 
         return new InspectionSummary
         {
@@ -50,7 +53,8 @@ public static class WallpaperConverter
             HasScenePkg = pkgPath is not null,
             PkgEntryCount = pkgCount,
             EmbeddedAudioFiles = audioFiles.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
-            UnsupportedHints = hints
+            UnsupportedHints = hints,
+            Security = security
         };
     }
 
@@ -68,6 +72,9 @@ public static class WallpaperConverter
 
         var notes = new List<string>();
         var warnings = new List<string>();
+        var security = SecurityScanner.ScanDirectory(sourceScope.DirectoryPath, project);
+        foreach (var finding in security.Findings)
+            warnings.Add($"[SECURITY][{finding.Severity}] {finding.Message}");
 
         try
         {
@@ -92,19 +99,30 @@ public static class WallpaperConverter
                 LivelyLibraryOverride = options.LivelyLibraryOverride
             };
 
-            return project.Type switch
+            ConversionResult result = project.Type switch
             {
                 WeWallpaperType.Video => VideoWallpaperBuilder.Build(sourceScope.DirectoryPath, project, effectiveOpts, stagingDir, notes, warnings),
                 WeWallpaperType.Web => WebWallpaperBuilder.Build(sourceScope.DirectoryPath, project, effectiveOpts, stagingDir, notes, warnings),
                 WeWallpaperType.Scene => SceneWallpaperBuilder.Build(sourceScope.DirectoryPath, project, effectiveOpts, stagingDir, notes, warnings),
+                WeWallpaperType.Application => new ConversionResult
+                {
+                    Success = false,
+                    Title = project.Title,
+                    SourceType = project.Type,
+                    Warnings = warnings.ToArray(),
+                    ErrorMessage = "Blocked: Wallpaper Engine 'application' (.exe) wallpapers execute arbitrary native programs and are rejected for security."
+                },
                 _ => new ConversionResult
                 {
                     Success = false,
                     Title = project.Title,
                     SourceType = project.Type,
+                    Warnings = warnings.ToArray(),
                     ErrorMessage = $"Unsupported Wallpaper Engine wallpaper type '{project.RawType}'."
                 }
             };
+            result.Security = security;
+            return result;
         }
         finally
         {
@@ -133,6 +151,7 @@ public static class WallpaperConverter
 
         if (File.Exists(inputPath) && Path.GetExtension(inputPath).Equals(".zip", StringComparison.OrdinalIgnoreCase))
         {
+            SecurityScanner.ValidateZipArchive(inputPath);
             string tempDir = Path.Combine(Path.GetTempPath(), "we2lively_in_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tempDir);
             ZipFile.ExtractToDirectory(inputPath, tempDir, overwriteFiles: true);

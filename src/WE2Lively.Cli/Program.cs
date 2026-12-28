@@ -1,5 +1,6 @@
 using WE2Lively.Core.Converters;
 using WE2Lively.Core.Models;
+using WE2Lively.Core.Security;
 
 namespace WE2Lively.Cli;
 
@@ -15,7 +16,7 @@ internal static class Program
 
         if (args[0] is "-v" or "--version")
         {
-            Console.WriteLine("WE2Lively.Cli 1.0.0");
+            Console.WriteLine("WE2Lively.Cli 1.1.0");
             return 0;
         }
 
@@ -52,6 +53,18 @@ internal static class Program
             Console.WriteLine($"Properties:    {info.Project.Properties.Count}");
             Console.WriteLine($"Has PKG:       {info.HasScenePkg} ({info.PkgEntryCount} entries)");
             Console.WriteLine($"Audio Files:   {(info.EmbeddedAudioFiles.Count == 0 ? "none" : string.Join(", ", info.EmbeddedAudioFiles))}");
+            string secStatus = info.Security.HasHighRisk
+                ? "HIGH RISK (dangerous files detected)"
+                : info.Security.HasWarnings
+                    ? $"Warnings ({info.Security.Findings.Count})"
+                    : info.Security.Findings.Count > 0
+                        ? $"Notice ({info.Security.Findings.Count})"
+                        : "Clean";
+            Console.WriteLine($"Security:      {secStatus}");
+            foreach (var f in info.Security.Findings)
+            {
+                Console.WriteLine($"  [SEC][{f.Severity}] {f.Message}");
+            }
             foreach (string hint in info.UnsupportedHints)
             {
                 Console.WriteLine($"Note:          {hint}");
@@ -114,6 +127,7 @@ internal static class Program
             if (!result.Success)
             {
                 Console.Error.WriteLine($"Conversion failed: {result.ErrorMessage}");
+                foreach (string w in result.Warnings) Console.Error.WriteLine($"  [!] {w}");
                 return 3;
             }
 
@@ -123,6 +137,8 @@ internal static class Program
             if (result.InstalledDirectory is not null)
                 Console.WriteLine($"Lively Dir:  {result.InstalledDirectory}");
             Console.WriteLine($"Assets:      {result.ExtractedAssetsCount}, Properties: {result.MappedPropertiesCount}, Audio: {result.HasAudioTrack}");
+            if (result.Security.BlockedFiles.Count > 0)
+                Console.WriteLine($"Security:    Blocked {result.Security.BlockedFiles.Count} unsafe file(s): {string.Join(", ", result.Security.BlockedFiles)}");
 
             foreach (string n in result.Notes) Console.WriteLine($"  [+] {n}");
             foreach (string w in result.Warnings) Console.WriteLine($"  [!] {w}");

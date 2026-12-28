@@ -117,7 +117,7 @@ public static class WebWallpaperBuilder
         foreach (string file in Directory.GetFiles(srcDir, "*", SearchOption.AllDirectories))
         {
             string rel = Path.GetRelativePath(srcDir, file);
-            if (skip.Contains(rel)) continue;
+            if (skip.Contains(rel) || WE2Lively.Core.Security.SecurityScanner.IsDangerousFile(file)) continue;
             string dst = Path.Combine(dstDir, rel);
             Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
             File.Copy(file, dst, overwrite: true);

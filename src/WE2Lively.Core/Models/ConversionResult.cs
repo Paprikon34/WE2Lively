@@ -1,3 +1,5 @@
+using WE2Lively.Core.Security;
+
 namespace WE2Lively.Core.Models;
 
 /// <summary>
@@ -16,6 +18,7 @@ public sealed class ConversionResult
     public bool HasAudioTrack { get; init; }
     public IReadOnlyList<string> Warnings { get; init; } = [];
     public IReadOnlyList<string> Notes { get; init; } = [];
+    public SecurityReport Security { get; internal set; } = new();
     public string? ErrorMessage { get; init; }
 }
 
@@ -29,4 +32,5 @@ public sealed class InspectionSummary
     public int PkgEntryCount { get; init; }
     public IReadOnlyList<string> EmbeddedAudioFiles { get; init; } = [];
     public IReadOnlyList<string> UnsupportedHints { get; init; } = [];
+    public SecurityReport Security { get; init; } = new();
 }

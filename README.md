@@ -21,10 +21,21 @@ Wallpaper Engine `scene.pkg` files can use arbitrary compiled DirectX shaders (`
 
 ---
 
+## Security & Malware Protection
+
+Third-party wallpaper archives from the web can occasionally bundle hidden executables, malicious scripts, or crafted zip paths. Starting in **v1.1.0**, WE2Lively performs automatic pre-conversion security checks on every package:
+
+- **Zip Slip / path-traversal protection:** `.zip` archives are validated before extraction and rejected immediately if any entry attempts directory traversal (`../`) or rooted paths.
+- **Executable & script blocking:** Native binaries and Windows script payloads (`.exe`, `.dll`, `.bat`, `.cmd`, `.ps1`, `.vbs`, `.hta`, `.msi`, `.scr`, `.lnk`, etc.), Unicode right-to-left override (`U+202E`) spoofed filenames, and Wallpaper Engine `"application"` (`type: "application"`) packages are blocked and stripped so unsafe files are never written into converted outputs.
+- **Static Web script inspection:** `.html` and `.js` files in Web wallpapers are scanned for unexpected external `http(s)://` URLs, dynamic evaluation (`eval`, `new Function`), and Windows script host / protocol patterns (`ActiveXObject`, `WScript.Shell`, `Shell.Application`, `ms-msdt:`).
+- **Safe Scene unpacking:** `scene.pkg` packages are parsed into JSON metadata and texture/audio assets and rendered locally via WebGL2 without executing native binaries.
+
+---
+
 ## Quick Start
 
 ### Option A: Windows Installer (Recommended)
-1. Download **`WE2Lively-Setup-1.0.0.exe`** from [Releases](../../releases).
+1. Download **`WE2Lively-Setup-1.1.0.exe`** from [Releases](../../releases).
 2. Run the installer, choose whether to **Create a Desktop shortcut**, and click **Install**.
 3. Launch **WE2Lively** from your Desktop or Start Menu.
 
@@ -74,7 +85,7 @@ dotnet publish src/WE2Lively.Cli/WE2Lively.Cli.csproj -c Release -r win-x64 --se
 
 ## Releasing on GitHub
 
-Push this repository to GitHub and push a tag like `v1.0.0` (or run the **Build & Release** workflow manually in GitHub Actions). [release.yml](.github/workflows/release.yml) runs `dotnet test` and publishes both `WE2Lively-Setup-1.0.0.exe` (Inno Setup installer) and `WE2Lively-win-x64.zip` (portable) to GitHub Releases.
+Push this repository to GitHub and push a tag like `v1.1.0` (or run the **Build & Release** workflow manually in GitHub Actions). [release.yml](.github/workflows/release.yml) runs `dotnet test` and publishes both `WE2Lively-Setup-1.1.0.exe` (Inno Setup installer) and `WE2Lively-win-x64.zip` (portable) to GitHub Releases.
 
 ## License
 
