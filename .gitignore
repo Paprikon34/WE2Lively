@@ -1,0 +1,17 @@
+# Build artifacts
+bin/
+obj/
+out/
+dist/
+publish/
+*.user
+*.suo
+*.cache
+.vs/
+.vscode/
+TestResults/
+*.trx
+*.coverage
+
+# Temporary / converted test archives
+*_Lively.zip

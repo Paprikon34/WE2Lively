@@ -1,0 +1,47 @@
+name: Build & Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Restore & Test
+        run: |
+          dotnet restore WE2Lively.sln
+          dotnet test WE2Lively.sln -c Release --no-restore
+
+      - name: Publish Single-File Win-x64 Binaries
+        run: |
+          dotnet publish src/WE2Lively.App/WE2Lively.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -p:DebugSymbols=false -o publish/app
+          dotnet publish src/WE2Lively.Cli/WE2Lively.Cli.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=none -p:DebugSymbols=false -o publish/cli
+          New-Item -ItemType Directory -Force -Path publish/WE2Lively-win-x64 | Out-Null
+          Copy-Item publish/app/*, publish/cli/*, README.md, LICENSE publish/WE2Lively-win-x64/ -Force
+
+      - name: Package Release Zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path publish/WE2Lively-win-x64/* -DestinationPath WE2Lively-win-x64.zip -Force
+
+      - name: Upload GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: WE2Lively-win-x64.zip
+          generate_release_notes: true

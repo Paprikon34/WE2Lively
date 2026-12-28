@@ -1,0 +1,51 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000000;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#bg-canvas,
+#gl-canvas,
+#text-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#bg-canvas {
+  z-index: 1;
+}
+
+#gl-canvas {
+  z-index: 2;
+}
+
+#text-overlay {
+  z-index: 3;
+}
+
+.scene-text {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  white-space: pre;
+  text-align: center;
+  line-height: 1.15;
+  transition: opacity 0.25s ease;
+}
+
+.scene-text.hidden {
+  opacity: 0;
+  visibility: hidden;
+}
